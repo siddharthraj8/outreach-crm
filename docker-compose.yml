@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: outreach-crm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: outreach_crm
+    ports:
+      - "5432:5432"
+    volumes:
+      - outreach_crm_pgdata:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d outreach_crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  outreach_crm_pgdata:
