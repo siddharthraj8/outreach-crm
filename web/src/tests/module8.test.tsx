@@ -178,7 +178,9 @@ describe('Module 8: Frontend Core', () => {
     const reportRegion = await screen.findByTestId('import-report');
     expect(within(reportRegion).getByText('Email is on suppression list')).toBeInTheDocument();
     expect(within(reportRegion).getByText('blocked@acme.com')).toBeInTheDocument();
-    expect(await screen.findByText('alice@acme.com', { selector: 'td' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByText('alice@acme.com', { selector: 'td' })).toHaveLength(2);
+    });
   });
 
   it('optimistically drags a lead between Kanban stages and visibly rolls back with an error when rejected', async () => {

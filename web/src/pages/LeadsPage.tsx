@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ApiError, listLeads } from '../api/client';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { ApiError, createLead, exportLeadsCsv, listLeads } from '../api/client';
 import { CsvImportPanel } from '../components/CsvImportPanel';
 import { LEAD_STAGES, STAGE_LABELS, type Lead, type LeadStage } from '../types/crm';
 
@@ -7,7 +8,7 @@ const PAGE_LIMIT = 25;
 
 function formatLeadName(lead: Lead): string {
   const fullName = [lead.firstName, lead.lastName].filter(Boolean).join(' ').trim();
-  return fullName.length > 0 ? fullName : '—';
+  return fullName.length > 0 ? fullName : 'View Lead';
 }
 
 export function LeadsPage() {
@@ -22,7 +23,16 @@ export function LeadsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
+  const [showAddLead, setShowAddLead] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const [newEmail, setNewEmail] = useState('');
+  const [newFirstName, setNewFirstName] = useState('');
+  const [newLastName, setNewLastName] = useState('');
+  const [newCompany, setNewCompany] = useState('');
+  const [newTitle, setNewTitle] = useState('');
+  const [creatingLead, setCreatingLead] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -54,9 +64,7 @@ export function LeadsPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          if (err instanceof ApiError) {
-            setError(err.message);
-          } else if (err instanceof Error) {
+          if (err instanceof ApiError || err instanceof Error) {
             setError(err.message);
           } else {
             setError('Failed to load leads');
@@ -97,6 +105,67 @@ export function LeadsPage() {
     setCurrentCursor(prevCursor);
   }
 
+  async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCreatingLead(true);
+    setError(null);
+    try {
+      await createLead({
+        email: newEmail,
+        firstName: newFirstName.trim() || null,
+        lastName: newLastName.trim() || null,
+        company: newCompany.trim() || null,
+        title: newTitle.trim() || null,
+        source: 'manual',
+      });
+      setNewEmail('');
+      setNewFirstName('');
+      setNewLastName('');
+      setNewCompany('');
+      setNewTitle('');
+      setShowAddLead(false);
+      setCurrentCursor(null);
+      setPreviousCursors([]);
+      setReloadKey((prev) => prev + 1);
+    } catch (err) {
+      if (err instanceof ApiError || err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Failed to create lead');
+      }
+    } finally {
+      setCreatingLead(false);
+    }
+  }
+
+  async function handleExportCsv() {
+    setExporting(true);
+    setError(null);
+    try {
+      const csv = await exportLeadsCsv({
+        q: debouncedQuery,
+        stage: stageFilter || undefined,
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'leads.csv';
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      if (err instanceof ApiError || err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Failed to export leads');
+      }
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="stack-lg">
       <div className="page-header">
@@ -104,14 +173,88 @@ export function LeadsPage() {
           <h1>Leads</h1>
           <p className="muted-text">Search, filter, import, and manage your outbound contacts.</p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setShowImport((prev) => !prev)}
-        >
-          {showImport ? 'Hide CSV Import' : 'Import CSV'}
-        </button>
+        <div className="button-group">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowAddLead((prev) => !prev)}
+          >
+            {showAddLead ? 'Cancel' : 'Add Lead'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={exporting}
+            onClick={() => void handleExportCsv()}
+          >
+            {exporting ? 'Exporting...' : 'Export CSV'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setShowImport((prev) => !prev)}
+          >
+            {showImport ? 'Hide CSV Import' : 'Import CSV'}
+          </button>
+        </div>
       </div>
+
+      {showAddLead && (
+        <section className="card stack-md" aria-label="Add Lead">
+          <h2>Add Lead</h2>
+          <form onSubmit={(event) => void handleCreateLead(event)} className="stack-md">
+            <div className="two-col-grid">
+              <label className="field">
+                <span>Email</span>
+                <input
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(event) => setNewEmail(event.target.value)}
+                  placeholder="lead@company.com"
+                />
+              </label>
+              <label className="field">
+                <span>Company</span>
+                <input
+                  type="text"
+                  value={newCompany}
+                  onChange={(event) => setNewCompany(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>First Name</span>
+                <input
+                  type="text"
+                  value={newFirstName}
+                  onChange={(event) => setNewFirstName(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Last Name</span>
+                <input
+                  type="text"
+                  value={newLastName}
+                  onChange={(event) => setNewLastName(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Title</span>
+                <input
+                  type="text"
+                  value={newTitle}
+                  onChange={(event) => setNewTitle(event.target.value)}
+                />
+              </label>
+            </div>
+            <div>
+              <button type="submit" className="btn btn-primary" disabled={creatingLead}>
+                {creatingLead ? 'Creating...' : 'Create Lead'}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
       {showImport && (
         <CsvImportPanel
@@ -173,7 +316,11 @@ export function LeadsPage() {
               <tbody>
                 {leads.map((lead) => (
                   <tr key={lead.id}>
-                    <td>{formatLeadName(lead)}</td>
+                    <td>
+                      <Link to={`/leads/${lead.id}`} className="lead-link">
+                        {formatLeadName(lead)}
+                      </Link>
+                    </td>
                     <td>{lead.email}</td>
                     <td>{lead.company ?? '—'}</td>
                     <td>{lead.title ?? '—'}</td>

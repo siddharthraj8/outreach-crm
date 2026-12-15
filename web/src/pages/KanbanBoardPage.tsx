@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type DragEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError, changeLeadStage, listLeads } from '../api/client';
 import { LEAD_STAGES, STAGE_LABELS, type Lead, type LeadStage } from '../types/crm';
 
@@ -172,7 +173,9 @@ export function KanbanBoardPage() {
                         onDragStart={(event) => handleDragStart(event, lead.id)}
                         onDragEnd={handleDragEnd}
                       >
-                        <div className="kanban-card-title">{formatCardName(lead)}</div>
+                        <Link to={`/leads/${lead.id}`} className="kanban-card-title lead-link">
+                          {formatCardName(lead)}
+                        </Link>
                         <div className="kanban-card-email">{lead.email}</div>
                         {lead.company && <div className="kanban-card-meta">{lead.company}</div>}
                       </article>
