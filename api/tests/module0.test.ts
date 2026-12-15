@@ -38,6 +38,7 @@ describe('Module 0: Setup and Schema', () => {
       NODE_ENV: 'test',
       PORT: '4000',
       DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/outreach_crm_test',
+      JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
       LOG_LEVEL: 'error',
     });
     expect(valid.PORT).toBe(4000);
@@ -46,12 +47,14 @@ describe('Module 0: Setup and Schema', () => {
     expect(() =>
       parseEnv({
         DATABASE_URL: 'not-a-postgres-url',
+        JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
       }),
     ).toThrow(/Invalid environment configuration/);
 
     expect(() =>
       parseEnv({
         DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/outreach_crm_test',
+        JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
         PORT: '99999',
       }),
     ).toThrow(/Invalid environment configuration/);
@@ -103,6 +106,7 @@ describe('Module 0: Setup and Schema', () => {
   it('returns 200 on GET /health and formats errors consistently', async () => {
     const app = createApp({
       sql: db(),
+      jwtSecret: 'test-jwt-secret-at-least-32-characters-long',
       logger: createLogger('error'),
       registerExtraRoutes: (expressApp) => {
         expressApp.get('/boom-business', () => {

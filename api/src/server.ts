@@ -5,7 +5,13 @@ import { createLogger } from './lib/logger.js';
 
 const logger = createLogger(env.LOG_LEVEL);
 const sql = createDbClient(env.DATABASE_URL);
-const app = createApp({ sql, logger, logLevel: env.LOG_LEVEL });
+const app = createApp({
+  sql,
+  jwtSecret: env.JWT_SECRET,
+  jwtExpiresIn: env.JWT_EXPIRES_IN,
+  logger,
+  logLevel: env.LOG_LEVEL,
+});
 
 const server = app.listen(env.PORT, () => {
   logger.info('server_started', { port: env.PORT, nodeEnv: env.NODE_ENV });
