@@ -2,8 +2,7 @@
 
 Outreach CRM is a lightweight, full-stack outbound sales CRM built with TypeScript, Express, raw PostgreSQL (`postgres`), and React + Vite. It lets users import lead CSVs, organize prospects on a Kanban pipeline, render templated outreach emails with copy and `mailto:` workflows, log manual touchpoints on an immutable timeline, surface due follow-up tasks without a background scheduler, enforce a per-user suppression list, and track funnel and template conversion analytics.
 
-- **Live App:** _[Add your deployed Vercel URL here after deployment]_
-- **API Health Endpoint:** _[Add your deployed API `/health` URL here after deployment]_
+- **Live App:** https://outreach-crm-navy.vercel.app
 - **Demo Account:** `demo@outreachcrm.dev` / `DemoPass123!` (seeded via `npm run seed` in `api/`)
 
 ---
