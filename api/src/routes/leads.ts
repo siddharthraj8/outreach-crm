@@ -3,6 +3,11 @@ import multer from 'multer';
 import type { DbClient } from '../db/client.js';
 import { validationError } from '../lib/errors.js';
 import { getAuthUserId } from '../middleware/auth.js';
+import {
+  changeLeadStage,
+  listLeadEvents,
+  logLeadEvent,
+} from '../services/leadEventService.js';
 import { exportLeadsCsv, importLeadsCsv } from '../services/leadImportExportService.js';
 import { createLead, getLeadById, listLeads, updateLead } from '../services/leadService.js';
 
@@ -71,6 +76,24 @@ export function createLeadsRouter(sql: DbClient): Router {
     const userId = getAuthUserId(req);
     const lead = await updateLead(sql, userId, req.params.id, req.body);
     res.status(200).json({ lead });
+  });
+
+  router.post('/:id/stage', async (req, res) => {
+    const userId = getAuthUserId(req);
+    const result = await changeLeadStage(sql, userId, req.params.id, req.body);
+    res.status(200).json(result);
+  });
+
+  router.post('/:id/events', async (req, res) => {
+    const userId = getAuthUserId(req);
+    const result = await logLeadEvent(sql, userId, req.params.id, req.body);
+    res.status(201).json(result);
+  });
+
+  router.get('/:id/events', async (req, res) => {
+    const userId = getAuthUserId(req);
+    const events = await listLeadEvents(sql, userId, req.params.id);
+    res.status(200).json({ events });
   });
 
   return router;

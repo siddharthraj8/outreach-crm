@@ -29,7 +29,7 @@ export interface LeadListResult {
   nextCursor: string | null;
 }
 
-interface LeadRow {
+export interface LeadRow {
   id: string;
   email: string;
   first_name: string | null;
@@ -119,7 +119,7 @@ const cursorPayloadSchema = z.object({
   id: z.string().uuid(),
 });
 
-function toLead(row: LeadRow): Lead {
+export function toLead(row: LeadRow): Lead {
   return {
     id: row.id,
     email: row.email,
@@ -135,7 +135,7 @@ function toLead(row: LeadRow): Lead {
   };
 }
 
-function normalizeOptionalText(value: string | null | undefined): string | null {
+export function normalizeOptionalText(value: string | null | undefined): string | null {
   if (value === undefined || value === null) {
     return null;
   }
@@ -143,7 +143,7 @@ function normalizeOptionalText(value: string | null | undefined): string | null 
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function parseLeadId(rawId: string): string {
+export function parseLeadId(rawId: string): string {
   const result = uuidSchema.safeParse(rawId);
   if (!result.success) {
     throw validationError('Invalid lead ID');
