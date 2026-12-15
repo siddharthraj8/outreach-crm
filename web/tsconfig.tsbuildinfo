@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/client.ts","./src/auth/authcontext.tsx","./src/components/csvimportpanel.tsx","./src/components/layout.tsx","./src/pages/kanbanboardpage.tsx","./src/pages/leadspage.tsx","./src/pages/loginpage.tsx","./src/tests/module8.test.tsx","./src/tests/setup.ts","./src/types/crm.ts"],"version":"5.9.3"}
