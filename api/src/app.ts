@@ -9,6 +9,7 @@ import { createHealthRouter } from './routes/health.js';
 import { createLeadsRouter } from './routes/leads.js';
 import { createSettingsRouter } from './routes/settings.js';
 import { createSuppressionsRouter } from './routes/suppressions.js';
+import { createTemplatesRouter } from './routes/templates.js';
 
 export interface AppDependencies {
   sql: DbClient;
@@ -38,6 +39,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/settings', requireAuth, createSettingsRouter(deps.sql));
   app.use('/leads', requireAuth, createLeadsRouter(deps.sql));
   app.use('/suppressions', requireAuth, createSuppressionsRouter(deps.sql));
+  app.use('/templates', requireAuth, createTemplatesRouter(deps.sql));
 
   if (deps.registerExtraRoutes) {
     deps.registerExtraRoutes(app);
