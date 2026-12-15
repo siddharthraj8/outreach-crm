@@ -9,11 +9,17 @@ const app = createApp({
   sql,
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
+  corsOrigin: env.CORS_ORIGIN,
+  importMaxBytes: env.IMPORT_MAX_BYTES,
+  rateLimit: {
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    maxWrites: env.RATE_LIMIT_MAX_WRITES,
+  },
   logger,
   logLevel: env.LOG_LEVEL,
 });
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, '0.0.0.0', () => {
   logger.info('server_started', { port: env.PORT, nodeEnv: env.NODE_ENV });
 });
 

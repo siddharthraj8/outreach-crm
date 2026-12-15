@@ -21,6 +21,14 @@ function isMalformedJsonError(err: unknown): boolean {
   return record.status === 400 || record.type === 'entity.parse.failed';
 }
 
+function isPayloadTooLargeError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) {
+    return false;
+  }
+  const record = err as { status?: unknown; type?: unknown };
+  return record.status === 413 || record.type === 'entity.too.large';
+}
+
 export function createErrorHandler(logger: Logger) {
   return function errorHandler(
     err: unknown,
@@ -62,6 +70,18 @@ export function createErrorHandler(logger: Logger) {
         error: {
           code: 'VALIDATION_ERROR',
           message: 'Invalid JSON request body',
+          requestId,
+        },
+      };
+      res.status(400).json(body);
+      return;
+    }
+
+    if (isPayloadTooLargeError(err)) {
+      const body: ErrorBody = {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Uploaded payload exceeds maximum allowed size',
           requestId,
         },
       };

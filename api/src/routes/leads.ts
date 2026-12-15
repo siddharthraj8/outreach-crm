@@ -11,13 +11,6 @@ import {
 import { exportLeadsCsv, importLeadsCsv } from '../services/leadImportExportService.js';
 import { createLead, getLeadById, listLeads, updateLead } from '../services/leadService.js';
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-  },
-});
-
 function extractCsvContent(req: Request): string {
   if (req.file) {
     return req.file.buffer.toString('utf8');
@@ -36,8 +29,17 @@ function extractCsvContent(req: Request): string {
   throw validationError('CSV file or content is required');
 }
 
-export function createLeadsRouter(sql: DbClient): Router {
+export function createLeadsRouter(
+  sql: DbClient,
+  importMaxBytes: number = 2 * 1024 * 1024,
+): Router {
   const router = Router();
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: importMaxBytes,
+    },
+  });
 
   router.get('/', async (req, res) => {
     const userId = getAuthUserId(req);
@@ -54,6 +56,9 @@ export function createLeadsRouter(sql: DbClient): Router {
   router.post('/import', upload.single('file'), async (req, res) => {
     const userId = getAuthUserId(req);
     const rawCsv = extractCsvContent(req);
+    if (Buffer.byteLength(rawCsv, 'utf8') > importMaxBytes) {
+      throw validationError('CSV payload exceeds maximum allowed size');
+    }
     const report = await importLeadsCsv(sql, userId, rawCsv);
     res.status(200).json(report);
   });

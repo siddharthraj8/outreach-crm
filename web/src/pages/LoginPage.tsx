@@ -118,6 +118,21 @@ export function LoginPage() {
                 ? 'Sign in'
                 : 'Create account'}
           </button>
+
+          {mode === 'login' && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-full"
+              disabled={submitting}
+              onClick={() => {
+                setEmail('demo@outreachcrm.dev');
+                setPassword('DemoPass123!');
+                setError(null);
+              }}
+            >
+              Fill Demo Credentials
+            </button>
+          )}
         </form>
       </div>
     </div>

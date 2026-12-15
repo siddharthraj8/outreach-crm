@@ -21,6 +21,10 @@ const envSchema = z.object({
     .optional(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  CORS_ORIGIN: z.string().trim().default('http://localhost:5173'),
+  IMPORT_MAX_BYTES: z.coerce.number().int().min(1024).max(52428800).default(2097152),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
+  RATE_LIMIT_MAX_WRITES: z.coerce.number().int().min(1).default(120),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
