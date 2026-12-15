@@ -4,6 +4,7 @@ import { createLogger, type Logger, type LogLevel } from './lib/logger.js';
 import { createRequireAuth } from './middleware/auth.js';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRequestContextMiddleware } from './middleware/requestContext.js';
+import { createAnalyticsRouter } from './routes/analytics.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createHealthRouter } from './routes/health.js';
 import { createLeadsRouter } from './routes/leads.js';
@@ -42,6 +43,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/suppressions', requireAuth, createSuppressionsRouter(deps.sql));
   app.use('/templates', requireAuth, createTemplatesRouter(deps.sql));
   app.use('/tasks', requireAuth, createTasksRouter(deps.sql));
+  app.use('/analytics', requireAuth, createAnalyticsRouter(deps.sql));
 
   if (deps.registerExtraRoutes) {
     deps.registerExtraRoutes(app);
