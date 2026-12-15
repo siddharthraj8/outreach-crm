@@ -10,6 +10,7 @@ import {
   type LeadRow,
 } from './leadService.js';
 import { isEmailSuppressed } from './suppressionService.js';
+import { dismissOpenTasksForLead } from './taskService.js';
 
 export type LeadEventKind = 'stage_change' | 'message_sent' | 'reply_received' | 'note';
 
@@ -152,6 +153,10 @@ export async function changeLeadStage(
       throw notFoundError('Lead not found');
     }
 
+    if (existing.stage === 'contacted' && input.stage !== 'contacted') {
+      await dismissOpenTasksForLead(tx, userId, leadId);
+    }
+
     return {
       lead: toLead(updatedLead),
       event: toLeadEvent(eventRow),
@@ -248,6 +253,7 @@ export async function logLeadEvent(
       if (updatedLead) {
         currentLead = updatedLead;
       }
+      await dismissOpenTasksForLead(tx, userId, leadId);
     }
 
     return {
