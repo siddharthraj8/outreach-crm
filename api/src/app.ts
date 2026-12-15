@@ -1,28 +1,32 @@
-import { Hono } from 'hono';
+import express, { type Express } from 'express';
 import type { DbClient } from './db/client.js';
 import { createLogger, type Logger, type LogLevel } from './lib/logger.js';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
-import {
-  createRequestContextMiddleware,
-  type AppVariables,
-} from './middleware/requestContext.js';
-import { createHealthRoute } from './routes/health.js';
+import { createRequestContextMiddleware } from './middleware/requestContext.js';
+import { createHealthRouter } from './routes/health.js';
 
 export interface AppDependencies {
   sql: DbClient;
   logger?: Logger;
   logLevel?: LogLevel;
+  registerExtraRoutes?: (app: Express) => void;
 }
 
-export function createApp(deps: AppDependencies) {
+export function createApp(deps: AppDependencies): Express {
   const logger = deps.logger ?? createLogger(deps.logLevel ?? 'info');
-  const app = new Hono<{ Variables: AppVariables }>();
+  const app = express();
 
-  app.use('*', createRequestContextMiddleware(logger));
-  app.onError(createErrorHandler(logger));
-  app.notFound(notFoundHandler);
+  app.disable('x-powered-by');
+  app.use(createRequestContextMiddleware(logger));
+  app.use(express.json());
 
-  app.route('/health', createHealthRoute(deps.sql));
+  app.use('/health', createHealthRouter(deps.sql));
+  if (deps.registerExtraRoutes) {
+    deps.registerExtraRoutes(app);
+  }
+
+  app.use(notFoundHandler);
+  app.use(createErrorHandler(logger));
 
   return app;
 }

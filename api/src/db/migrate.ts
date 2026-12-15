@@ -60,13 +60,24 @@ async function runCli(): Promise<void> {
   }
 }
 
+function formatErrorMessage(error: unknown): string {
+  if (error instanceof AggregateError) {
+    const inner = error.errors.map((item) => formatErrorMessage(item)).filter(Boolean);
+    return inner.join('; ') || error.message || 'AggregateError';
+  }
+  if (error instanceof Error) {
+    return error.message || error.name;
+  }
+  return String(error);
+}
+
 const isEntrypoint =
   typeof process.argv[1] === 'string' &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
 
 if (isEntrypoint) {
   runCli().catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = formatErrorMessage(error);
     process.stderr.write(JSON.stringify({ event: 'migrations_failed', message }) + '\n');
     process.exitCode = 1;
   });

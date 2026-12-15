@@ -1,14 +1,13 @@
-import { Hono } from 'hono';
+import { Router } from 'express';
 import type { DbClient } from '../db/client.js';
-import type { AppVariables } from '../middleware/requestContext.js';
 
-export function createHealthRoute(sql: DbClient) {
-  const route = new Hono<{ Variables: AppVariables }>();
+export function createHealthRouter(sql: DbClient): Router {
+  const router = Router();
 
-  route.get('/', async (c) => {
+  router.get('/', async (_req, res) => {
     await sql`SELECT 1`;
-    return c.json({ status: 'ok' }, 200);
+    res.status(200).json({ status: 'ok' });
   });
 
-  return route;
+  return router;
 }

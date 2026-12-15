@@ -1,10 +1,8 @@
-import type { Context } from 'hono';
-import { HTTPException } from 'hono/http-exception';
-import { randomUUID } from 'node:crypto';
+import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
-import { AppError, type ErrorCode, type ErrorStatusCode } from '../lib/errors.js';
+import { AppError, type ErrorCode } from '../lib/errors.js';
 import type { Logger } from '../lib/logger.js';
-import type { AppVariables } from './requestContext.js';
+import { getRequestId } from './requestContext.js';
 
 interface ErrorBody {
   error: {
@@ -14,41 +12,22 @@ interface ErrorBody {
   };
 }
 
-function getRequestId(c: Context<{ Variables: AppVariables }>): string {
-  const existing = c.get('requestId');
-  if (typeof existing === 'string' && existing.length > 0) {
-    return existing;
+function isMalformedJsonError(err: unknown): boolean {
+  if (!(err instanceof SyntaxError)) {
+    return false;
   }
-  const generated = randomUUID();
-  c.header('x-request-id', generated);
-  return generated;
-}
-
-function mapHttpStatusToError(status: number): { statusCode: ErrorStatusCode; code: ErrorCode } {
-  switch (status) {
-    case 400:
-      return { statusCode: 400, code: 'VALIDATION_ERROR' };
-    case 401:
-      return { statusCode: 401, code: 'UNAUTHENTICATED' };
-    case 404:
-      return { statusCode: 404, code: 'NOT_FOUND' };
-    case 409:
-      return { statusCode: 409, code: 'CONFLICT' };
-    case 422:
-      return { statusCode: 422, code: 'BUSINESS_RULE_VIOLATION' };
-    case 429:
-      return { statusCode: 429, code: 'RATE_LIMITED' };
-    default:
-      return { statusCode: 500, code: 'INTERNAL_ERROR' };
-  }
+  const record = err as SyntaxError & { status?: unknown; type?: unknown };
+  return record.status === 400 || record.type === 'entity.parse.failed';
 }
 
 export function createErrorHandler(logger: Logger) {
   return function errorHandler(
-    err: Error,
-    c: Context<{ Variables: AppVariables }>,
-  ): Response {
-    const requestId = getRequestId(c);
+    err: unknown,
+    req: Request,
+    res: Response,
+    _next: NextFunction,
+  ): void {
+    const requestId = getRequestId(req, res);
 
     if (err instanceof AppError) {
       const body: ErrorBody = {
@@ -58,7 +37,8 @@ export function createErrorHandler(logger: Logger) {
           requestId,
         },
       };
-      return c.json(body, err.statusCode);
+      res.status(err.statusCode).json(body);
+      return;
     }
 
     if (err instanceof ZodError) {
@@ -72,25 +52,28 @@ export function createErrorHandler(logger: Logger) {
           requestId,
         },
       };
-      return c.json(body, 400);
+      res.status(400).json(body);
+      return;
     }
 
-    if (err instanceof HTTPException) {
-      const mapped = mapHttpStatusToError(err.status);
+    if (isMalformedJsonError(err)) {
       const body: ErrorBody = {
         error: {
-          code: mapped.code,
-          message: err.message || 'Request failed',
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid JSON request body',
           requestId,
         },
       };
-      return c.json(body, mapped.statusCode);
+      res.status(400).json(body);
+      return;
     }
 
+    const name = err instanceof Error ? err.name : 'UnknownError';
+    const message = err instanceof Error ? err.message : String(err);
     logger.error('unhandled_error', {
       requestId,
-      name: err.name,
-      message: err.message,
+      name,
+      message,
     });
 
     const body: ErrorBody = {
@@ -100,12 +83,12 @@ export function createErrorHandler(logger: Logger) {
         requestId,
       },
     };
-    return c.json(body, 500);
+    res.status(500).json(body);
   };
 }
 
-export function notFoundHandler(c: Context<{ Variables: AppVariables }>): Response {
-  const requestId = getRequestId(c);
+export function notFoundHandler(req: Request, res: Response): void {
+  const requestId = getRequestId(req, res);
   const body: ErrorBody = {
     error: {
       code: 'NOT_FOUND',
@@ -113,5 +96,5 @@ export function notFoundHandler(c: Context<{ Variables: AppVariables }>): Respon
       requestId,
     },
   };
-  return c.json(body, 404);
+  res.status(404).json(body);
 }

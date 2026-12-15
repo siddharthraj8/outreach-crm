@@ -13,7 +13,7 @@ Sending is logged manually: the user copies the rendered message (or opens it th
 ## 2. Stack
 
 - TypeScript (strict mode) on Node.js
-- Hono (or Express)
+- Express
 - PostgreSQL, raw SQL via the `postgres` library, no ORM
 - Zod for validation
 - Vitest for tests
@@ -213,7 +213,7 @@ Computed with set-based SQL, never row by row in application code.
 Build in order. A module is done only when all of its checks pass.
 
 ### Module 0: Setup and schema
-Build: `api` and `web` folders, TypeScript strict, Hono, Docker Compose Postgres, Zod-validated env config, Vitest, ESLint, `/health`, global error handler with the standard error shape, request-id logging, migration runner with all tables and indexes from section 6.
+Build: `api` and `web` folders, TypeScript strict, Express, Docker Compose Postgres, Zod-validated env config, Vitest, ESLint, `/health`, global error handler with the standard error shape, request-id logging, migration runner with all tables and indexes from section 6.
 Done when: Postgres starts, the API boots, `/health` returns 200, migrations run twice without errors, and constraint tests reject invalid stages, duplicate (user, email) leads, and duplicate dedupe keys.
 
 ### Module 1: Authentication and settings

@@ -5,24 +5,26 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
-    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "migrate": "tsx src/db/migrate.ts",
     "test": "vitest run"
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.7",
     "dotenv": "^16.4.7",
-    "hono": "^4.6.14",
+    "express": "^5.1.0",
     "postgres": "^3.4.5",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@types/express": "^5.0.1",
     "@types/node": "^22.10.2",
+    "@types/supertest": "^6.0.2",
     "eslint": "^9.17.0",
+    "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.1",

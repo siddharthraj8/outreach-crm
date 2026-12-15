@@ -1,4 +1,3 @@
-import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { createDbClient } from './db/client.js';
@@ -8,15 +7,9 @@ const logger = createLogger(env.LOG_LEVEL);
 const sql = createDbClient(env.DATABASE_URL);
 const app = createApp({ sql, logger, logLevel: env.LOG_LEVEL });
 
-const server = serve(
-  {
-    fetch: app.fetch,
-    port: env.PORT,
-  },
-  (info) => {
-    logger.info('server_started', { port: info.port, nodeEnv: env.NODE_ENV });
-  },
-);
+const server = app.listen(env.PORT, () => {
+  logger.info('server_started', { port: env.PORT, nodeEnv: env.NODE_ENV });
+});
 
 let shuttingDown = false;
 

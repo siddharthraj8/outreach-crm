@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: outreach_crm
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - outreach_crm_pgdata:/var/lib/postgresql/data
       - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
