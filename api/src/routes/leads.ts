@@ -1,7 +1,35 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
+import multer from 'multer';
 import type { DbClient } from '../db/client.js';
+import { validationError } from '../lib/errors.js';
 import { getAuthUserId } from '../middleware/auth.js';
+import { exportLeadsCsv, importLeadsCsv } from '../services/leadImportExportService.js';
 import { createLead, getLeadById, listLeads, updateLead } from '../services/leadService.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+  },
+});
+
+function extractCsvContent(req: Request): string {
+  if (req.file) {
+    return req.file.buffer.toString('utf8');
+  }
+  if (typeof req.body === 'string') {
+    return req.body;
+  }
+  if (
+    typeof req.body === 'object' &&
+    req.body !== null &&
+    'csv' in req.body &&
+    typeof (req.body as { csv?: unknown }).csv === 'string'
+  ) {
+    return (req.body as { csv: string }).csv;
+  }
+  throw validationError('CSV file or content is required');
+}
 
 export function createLeadsRouter(sql: DbClient): Router {
   const router = Router();
@@ -16,6 +44,21 @@ export function createLeadsRouter(sql: DbClient): Router {
     const userId = getAuthUserId(req);
     const lead = await createLead(sql, userId, req.body);
     res.status(201).json({ lead });
+  });
+
+  router.post('/import', upload.single('file'), async (req, res) => {
+    const userId = getAuthUserId(req);
+    const rawCsv = extractCsvContent(req);
+    const report = await importLeadsCsv(sql, userId, rawCsv);
+    res.status(200).json(report);
+  });
+
+  router.get('/export', async (req, res) => {
+    const userId = getAuthUserId(req);
+    const csv = await exportLeadsCsv(sql, userId, req.query);
+    res.setHeader('content-type', 'text/csv; charset=utf-8');
+    res.setHeader('content-disposition', 'attachment; filename="leads.csv"');
+    res.status(200).send(csv);
   });
 
   router.get('/:id', async (req, res) => {

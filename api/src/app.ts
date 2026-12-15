@@ -31,6 +31,7 @@ export function createApp(deps: AppDependencies): Express {
   app.disable('x-powered-by');
   app.use(createRequestContextMiddleware(logger));
   app.use(express.json());
+  app.use(express.text({ type: ['text/csv', 'text/plain'], limit: '5mb' }));
 
   app.use('/health', createHealthRouter(deps.sql));
   app.use('/auth', createAuthRouter(deps.sql, authConfig));

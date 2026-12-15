@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { DbClient } from '../db/client.js';
+import type { DbClient, QueryExecutor } from '../db/client.js';
 import { normalizedEmailSchema } from '../lib/email.js';
 import {
   businessRuleError,
@@ -83,12 +83,36 @@ const updateLeadSchema = z
     'At least one lead field must be provided',
   );
 
-const listLeadsQuerySchema = z.object({
+export const leadFilterQuerySchema = z.object({
   q: z.string().trim().optional(),
   stage: leadStageSchema.optional(),
+});
+
+const listLeadsQuerySchema = leadFilterQuerySchema.extend({
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
+
+export function buildLeadFilterSql(
+  sql: QueryExecutor,
+  filter: { q?: string | undefined; stage?: LeadStage | undefined },
+) {
+  const trimmedSearch = filter.q && filter.q.length > 0 ? filter.q : null;
+  const searchPattern = trimmedSearch ? `%${escapeLikePattern(trimmedSearch)}%` : null;
+
+  const stageFilter = filter.stage ? sql`AND stage = ${filter.stage}` : sql``;
+  const searchFilter = searchPattern
+    ? sql`AND (
+        email ILIKE ${searchPattern} ESCAPE '!'
+        OR COALESCE(first_name, '') ILIKE ${searchPattern} ESCAPE '!'
+        OR COALESCE(last_name, '') ILIKE ${searchPattern} ESCAPE '!'
+        OR TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')) ILIKE ${searchPattern} ESCAPE '!'
+        OR COALESCE(company, '') ILIKE ${searchPattern} ESCAPE '!'
+      )`
+    : sql``;
+
+  return sql`${stageFilter} ${searchFilter}`;
+}
 
 const cursorPayloadSchema = z.object({
   createdAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/),
@@ -355,19 +379,7 @@ export async function listLeads(
 ): Promise<LeadListResult> {
   const query = listLeadsQuerySchema.parse(rawQuery);
   const decodedCursor = query.cursor ? decodeCursor(query.cursor) : null;
-  const trimmedSearch = query.q && query.q.length > 0 ? query.q : null;
-  const searchPattern = trimmedSearch ? `%${escapeLikePattern(trimmedSearch)}%` : null;
-
-  const stageFilter = query.stage ? sql`AND stage = ${query.stage}` : sql``;
-  const searchFilter = searchPattern
-    ? sql`AND (
-        email ILIKE ${searchPattern} ESCAPE '!'
-        OR COALESCE(first_name, '') ILIKE ${searchPattern} ESCAPE '!'
-        OR COALESCE(last_name, '') ILIKE ${searchPattern} ESCAPE '!'
-        OR TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')) ILIKE ${searchPattern} ESCAPE '!'
-        OR COALESCE(company, '') ILIKE ${searchPattern} ESCAPE '!'
-      )`
-    : sql``;
+  const leadFilters = buildLeadFilterSql(sql, query);
   const cursorFilter = decodedCursor
     ? sql`AND (created_at, id) < (${decodedCursor.createdAt}::timestamptz, ${decodedCursor.id}::uuid)`
     : sql``;
@@ -388,8 +400,7 @@ export async function listLeads(
       to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at_cursor
     FROM leads
     WHERE user_id = ${userId}
-    ${stageFilter}
-    ${searchFilter}
+    ${leadFilters}
     ${cursorFilter}
     ORDER BY created_at DESC, id DESC
     LIMIT ${query.limit + 1}

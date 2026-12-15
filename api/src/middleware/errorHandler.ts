@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { MulterError } from 'multer';
 import { ZodError } from 'zod';
 import { AppError, type ErrorCode } from '../lib/errors.js';
 import type { Logger } from '../lib/logger.js';
@@ -61,6 +62,18 @@ export function createErrorHandler(logger: Logger) {
         error: {
           code: 'VALIDATION_ERROR',
           message: 'Invalid JSON request body',
+          requestId,
+        },
+      };
+      res.status(400).json(body);
+      return;
+    }
+
+    if (err instanceof MulterError) {
+      const body: ErrorBody = {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: err.message,
           requestId,
         },
       };
