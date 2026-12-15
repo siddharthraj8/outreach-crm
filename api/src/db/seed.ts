@@ -135,23 +135,17 @@ export async function seedDemoData(
   const now = new Date();
 
   return sql.begin(async (tx) => {
-    const [insertedUser] = await tx<{ id: string }[]>`
+    const [demoUser] = await tx<{ id: string }[]>`
       INSERT INTO users (email, password_hash, followup_wait_days, max_followups)
       VALUES (${DEMO_EMAIL}, ${passwordHash}, 3, 3)
-      ON CONFLICT (email) DO NOTHING
+      ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash
       RETURNING id
     `;
 
-    let userId = insertedUser?.id;
-    if (!userId) {
-      const [existingUser] = await tx<{ id: string }[]>`
-        SELECT id FROM users WHERE email = ${DEMO_EMAIL}
-      `;
-      if (!existingUser) {
-        throw new Error('Failed to resolve demo user');
-      }
-      userId = existingUser.id;
+    if (!demoUser) {
+      throw new Error('Failed to resolve demo user');
     }
+    const userId = demoUser.id;
 
     await tx`
       INSERT INTO templates (user_id, name, subject, body)
